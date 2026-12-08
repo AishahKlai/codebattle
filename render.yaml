@@ -1,0 +1,10 @@
+# Публикация на Render (render.com → New → Blueprint → этот репозиторий).
+# Сайт собирается из Dockerfile: внутри Node.js 22, Python 3, g++ и JDK 17.
+services:
+  - type: web
+    name: codebattle
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true

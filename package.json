@@ -1,0 +1,19 @@
+{
+  "name": "codebattle",
+  "version": "3.1.0",
+  "description": "CodeBattle — учебно-соревновательная платформа: аккаунты и роли, курсы (14 тем × Python/C++/Java), дуэли 1 на 1; Node.js-бэкенд + база данных SQLite",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "test": "node scripts/smoke-test.js",
+    "db": "node scripts/db-info.js",
+    "verify": "node scripts/verify-tasks.js",
+    "agents": "node agents/run.js --live",
+    "agents:h0": "node agents/run.js --world h0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,4 @@
+{
+  // VS Code предложит установить эти расширения при открытии папки
+  "recommendations": ["ms-python.python", "ms-vscode.cpptools", "vscjava.vscode-java-pack", "esbenp.prettier-vscode"]
+}

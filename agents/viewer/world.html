@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IITU · CodeBattle — университет ИИ-агентов</title>
+<style>
+  :root {
+    --bg: #070b14; --panel: #0d1424; --line: #1c2a44; --text: #d9e6ff; --muted: #7d8db0;
+    --arena: #22d3ee; --control: #f5a524; --teacher: #b794ff; --director: #facc15; --ok: #34d399; --bad: #f87171; --idea: #fde047; --help: #fb923c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100vh; }
+  .stage { position: relative; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: .03em; white-space: nowrap; }
+  .brand b { color: var(--ok); }
+  .clock { font: 700 16px ui-monospace, Menlo, Consolas, monospace; color: #fff; white-space: nowrap; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  .badge.live { color: #fff; background: #b91c1c; border-color: #b91c1c; }
+  .plan { font-size: 12.5px; color: #fde68a; background: rgba(250,204,21,.08); border: 1px solid rgba(250,204,21,.3); padding: 3px 9px; border-radius: 8px; white-space: nowrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  button { background: #111c31; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: #33507f; }
+  button.on { background: #12324a; border-color: var(--arena); color: #fff; }
+  .scrub { display: flex; align-items: center; gap: 10px; padding: 6px 14px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .scrub input { flex: 1; accent-color: var(--arena); }
+  .scrub span { font: 12px ui-monospace, monospace; color: var(--muted); min-width: 220px; text-align: right; }
+  .canvas-wrap { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .legend { position: absolute; left: 10px; bottom: 8px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); background: rgba(7,11,20,.82); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); max-width: calc(100% - 20px); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 16px; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 11px 4px; color: var(--muted); border-bottom: 2px solid transparent; font-size: 12.5px; }
+  .tabs button.on { color: #fff; border-bottom-color: var(--arena); background: transparent; }
+  .pane { flex: 1; overflow: auto; padding: 12px 14px; display: none; min-height: 0; }
+  .pane.on { display: block; }
+  .feed-item { padding: 5px 0; border-bottom: 1px solid #142039; font-size: 12.5px; display: grid; grid-template-columns: 62px 1fr; gap: 8px; }
+  .feed-item time { color: var(--muted); font: 11px ui-monospace, monospace; padding-top: 2px; }
+  .who { font-weight: 700; }
+  .k-ok { color: var(--ok); } .k-bad { color: var(--bad); } .k-idea { color: var(--idea); } .k-help { color: var(--help); }
+  .k-hint, .k-teacher { color: var(--teacher); } .k-duel, .k-win { color: #67e8f9; } .k-director { color: var(--director); } .k-day { color: #fff; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 4px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 4px; border-bottom: 1px solid #142039; vertical-align: middle; }
+  tr.sel td { background: #10223a; }
+  tr[data-id] { cursor: pointer; }
+  .bar { height: 6px; background: #142039; border-radius: 4px; overflow: hidden; min-width: 50px; }
+  .bar i { display: block; height: 100%; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  h3 { margin: 2px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #0a1120; }
+  .note { font-size: 12px; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12.5px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .filters { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .filters button { padding: 4px 8px; font-size: 12px; }
+  .empty { color: var(--muted); padding: 30px 10px; text-align: center; }
+  svg text { font: 10.5px system-ui, sans-serif; fill: var(--muted); }
+  .pill { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .fired { color: var(--bad); }
+  .cam3d { position: absolute; left: 10px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); background: rgba(7,11,20,.82); padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); z-index: 3; max-width: calc(100% - 20px); }
+  .cam3d button { padding: 4px 8px; font-size: 12px; }
+  .cam3d .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+  .legend { z-index: 3; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; grid-template-rows: 62vh 1fr; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <div class="topbar">
+      <div class="brand">⚡ IITU · CODE<b>BATTLE</b> · университет ИИ-агентов</div>
+      <span class="badge" id="mode">—</span>
+      <div class="seg"><button data-view="3d" class="on" id="btn3d">🧊 3D</button><button data-view="map">📊 Аналитика</button></div>
+      <div class="clock" id="clock">—</div><div class="plan" id="plan"></div>
+      <div class="controls">
+        <button id="play" title="Пауза / пуск (пробел)">⏸</button>
+        <button data-speed="3">3×</button>
+        <button data-speed="10" class="on">10×</button>
+        <button data-speed="40">40×</button>
+        <button data-speed="150">150×</button>
+        <button id="skip" title="Следующий учебный день">⏭ день</button>
+      </div>
+    </div>
+    <div class="scrub"><input id="scrub" type="range" min="0" max="1000" value="0"><span id="scrubLbl">—</span></div>
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="cv"></canvas>
+      <div class="loading" id="loading">Загружаю запись…</div>
+      <div class="cam3d" id="cam3d">
+        <span>Вид:</span>
+        <button data-cam="overview">Обзор</button><button data-cam="faculties">Факультеты</button><button data-cam="staff">Преподавательская</button><button data-cam="hall">Актовый зал</button><button data-cam="arena">Арена</button>
+        <span class="sep"></span>
+        <span>Камера:</span>
+        <button data-mode="orbit" class="on">🌀 Орбита</button><button data-mode="free">🕹 Свободная</button><button data-mode="follow">🎥 Следовать</button>
+      </div>
+      <div class="legend" id="legend">
+        <span><i class="dot" style="background:var(--arena)"></i>«Арена» (курс + дуэли)</span>
+        <span><i class="dot" style="background:var(--control)"></i>«Контроль» (только курс)</span>
+        <span><i class="dot" style="background:var(--teacher)"></i>преподаватели</span>
+        <span><i class="dot" style="background:var(--director)"></i>директор</span>
+        <span id="hint3d">🧊 мышь — вращать, колесо — зум, правая кнопка — сдвиг · 🕹 WASD/стрелки — лететь, Q/E — вниз/вверх, Shift — быстрее · клик по человеку — карточка</span><span id="hint2d" style="display:none">✋ ждёт помощи · 🎓 окончил(а) курс · колесо мыши — зум, перетаскивание — сдвиг, двойной клик — весь город</span>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <div class="tabs">
+      <button data-tab="feed" class="on">Лента</button>
+      <button data-tab="people">Студенты</button>
+      <button data-tab="groups">Итоги</button>
+      <button data-tab="staff">Кадры</button>
+      <button data-tab="about">О модели</button>
+    </div>
+    <div class="pane on" id="tab-feed"><div class="filters" id="feedFilters"></div><div id="feed"></div></div>
+    <div class="pane" id="tab-people"><div id="agentCard"></div><div class="filters" id="peopleFilters"></div><table id="people"></table></div>
+    <div class="pane" id="tab-groups"><div id="groups"></div></div>
+    <div class="pane" id="tab-staff"><div id="staff"></div></div>
+    <div class="pane" id="tab-about"><div id="about"></div></div>
+  </aside>
+</div>
+
+<script id="replay" type="application/json"></script>
+<script id="three-src" type="text/plain"></script>
+<script id="w3d-src" type="text/plain"></script>
+<script>
+(() => {
+  'use strict';
+  const COL = { arena: '#22d3ee', control: '#f5a524', teacher: '#b794ff', director: '#facc15',
+    ok: '#34d399', bad: '#f87171', idea: '#fde047', help: '#fb923c', hint: '#b794ff', duel: '#67e8f9', win: '#67e8f9', info: '#9fb3d9', day: '#ffffff' };
+  const LANGS = ['python', 'cpp', 'java'];
+  const LNAME = { python: 'Python', cpp: 'C++', java: 'Java' };
+  const LCOL = { python: '#3b82f6', cpp: '#ec4899', java: '#f97316' };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pct = (x) => `${Math.round((x || 0) * 100)}%`;
+
+  // ================================================================ данные
+  let EVENTS = [], META = null, LIVE = false;
+  // ---------------------------------------------------------------- «живое расписание» для 3D
+  // Логические часы симуляции плотные: все занятия дня укладываются в 2–4 часа утром.
+  // Для просмотра учебный день растягивается на 08:30–18:30 (порядок и длительности событий
+  // сохраняются пропорционально), чтобы был видно и день, и вечер, и ночь.
+  const DAY_START = 510, DAY_END = 1110;
+  function stretchDays(evs) {
+    const last = new Map();
+    for (const e of evs) { const d = Math.floor(e.t / 1440), m = e.t - d * 1440; if (m >= DAY_START) last.set(d, Math.max(last.get(d) || 0, m)); }
+    for (const e of evs) {
+      const d = Math.floor(e.t / 1440), m = e.t - d * 1440, end = last.get(d);
+      if (m < DAY_START || !end || end <= DAY_START + 20 || end >= DAY_END) continue;
+      e.t = d * 1440 + DAY_START + (m - DAY_START) * (DAY_END - DAY_START) / (end - DAY_START);
+    }
+    evs.sort((a, b) => a.t - b.t || a.s - b.s);
+  }
+  // Для каждого студента — сглаженная «видимая» зона: короткие отлучки (пара минут в библиотеке
+  // между задачами, мгновенный уход в общежитие между дуэлями) не гоняют человечка туда-обратно.
+  // Днём после занятий студент не исчезает в общежитии, а остаётся на кампусе: самоподготовка за
+  // своим ПК, библиотека, актовый зал, диваны в коридоре, площадь у входа. Вечером — домой.
+  const TL = new Map(); // id -> { t: [], z: [] }
+  const groupIdx = (name) => { const m = /(\d+)\s*$/.exec(name || ''); return m ? (Number(m[1]) - 1) % 4 : 0; };
+  const hsh = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+  const FREE = [['free:room', 76], ['free:lib', 12], ['free:lounge', 5], ['free:square', 4], ['free:hall', 3]];
+  function freeSpot(id, block) {
+    let r = hsh(`${id}#${block}`) % 100;
+    for (const [z, w] of FREE) { if (r < w) return z; r -= w; }
+    return 'free:lib';
+  }
+  function buildTimelines(evs) {
+    TL.clear();
+    const raw = new Map(), active = new Map(), dayEnd = new Map(), grp = new Map();
+    const push = (id, t, z) => { let a = raw.get(id); if (!a) raw.set(id, (a = [])); a.push([t, z]); };
+    for (const e of evs) {
+      const d = Math.floor(e.t / 1440), m = e.t - d * 1440;
+      if (m >= DAY_START) dayEnd.set(d, Math.max(dayEnd.get(d) || 0, m));
+      if (e.type === 'enroll') for (const a of e.agents) { push(a.id, e.t, 'dorm'); active.set(a.id, [e.t, Infinity]); grp.set(a.id, groupIdx(a.groupName)); }
+      else if (e.type === 'move' && raw.has(e.who)) push(e.who, e.t, e.to);
+      else if (e.type === 'leave' && raw.has(e.who)) push(e.who, e.t, 'dorm');
+      else if (e.type === 'duel_start') { if (raw.has(e.a)) push(e.a, e.t, 'arena'); if (raw.has(e.b)) push(e.b, e.t, 'arena'); }
+      else if (e.type === 'depart') for (const id of e.ids) if (raw.has(id)) { push(id, e.t, 'exit'); active.get(id)[1] = e.t; }
+    }
+    const schoolDays = [...dayEnd.entries()].filter(([, end]) => end > DAY_START + 30).map(([d]) => d);
+    for (const [id, list] of raw) {
+      const [t0, t1] = active.get(id);
+      // учебные дни, в которые у студента не было ни одного дела (уже окончил и т. п.) — всё равно приходит на кампус
+      const busy = new Set(list.map(([t, z]) => (z !== 'dorm' ? Math.floor(t / 1440) : -1)));
+      for (const d of schoolDays) {
+        const ds = d * 1440 + DAY_START;
+        if (ds <= t0 || ds >= t1 || busy.has(d)) continue;
+        list.push([ds + 15 + (hsh(id) % 60), 'free']);
+      }
+      list.sort((a, b) => a[0] - b[0]);
+      // 1) общежитие и холл днём → свободное время на кампусе; вечером (после конца дня) — домой
+      const out = [];
+      for (const [t, z0] of list) {
+        const d = Math.floor(t / 1440), m = t - d * 1440, end = Math.max(DAY_END, dayEnd.get(d) || 0);
+        let z = z0;
+        if ((z === 'dorm' || z === 'gate') && m >= DAY_START && m < end) z = 'free';
+        out.push([t, z]);
+      }
+      // вечерний уход домой каждому, кто остался на кампусе
+      const withHome = [];
+      for (let i = 0; i < out.length; i++) {
+        withHome.push(out[i]);
+        const [t, z] = out[i];
+        if (z === 'dorm' || z === 'exit') continue;
+        const d = Math.floor(t / 1440), end = Math.max(DAY_END, dayEnd.get(d) || 0);
+        const home = d * 1440 + end + 5 + (hsh(id + d) % 70);
+        const next = out[i + 1];
+        if (t < home && (!next || next[0] > home)) withHome.push([home, 'dorm']);
+      }
+      // 2) склеиваем одинаковые (все темы — одна аудитория группы) и убираем короткие отлучки
+      const same = (a, b) => a === b || (a.startsWith('topic:') && b.startsWith('topic:'));
+      let segs = [];
+      for (const s of withHome) if (!segs.length || !same(segs[segs.length - 1][1], s[1])) segs.push(s);
+      const keep = (z) => z === 'stage' || z === 'exit' || z === 'hall';
+      for (let pass = 0; pass < 2; pass++) {
+        const res = [];
+        for (let i = 0; i < segs.length; i++) {
+          const dur = (segs[i + 1] ? segs[i + 1][0] : Infinity) - segs[i][0];
+          if (i > 0 && dur < 22 && !keep(segs[i][1]) && !(segs[i][1] === 'dorm' && segs[i - 1][1] === 'exit')) continue;
+          if (res.length && same(res[res.length - 1][1], segs[i][1])) continue;
+          res.push(segs[i]);
+        }
+        segs = res;
+      }
+      // 3) у каждой группы своё расписание: первая пара у группы 1 сразу, у групп 2–4 — позже
+      //    (до неё — библиотека, площадь, коридор). Так утром нет толпы, все не идут разом.
+      const g = grp.get(id) || 0, offset = [0, 30, 60, 90][g % 4];
+      for (let i = 1; i < segs.length; i++) {
+        if (segs[i - 1][1] !== 'dorm' || !segs[i][1].startsWith('topic:') || !segs[i + 1]) continue;
+        const dur = segs[i + 1][0] - segs[i][0], sh = Math.min(offset, dur * 0.55);
+        if (sh > 10) { segs.splice(i, 0, [segs[i][0], 'free']); segs[i + 1] = [segs[i + 1][0] + sh, segs[i + 1][1]]; i++; }
+      }
+      // утром выходят из общежития заранее и не все сразу
+      for (let i = 1; i < segs.length; i++) if (segs[i - 1][1] === 'dorm' && segs[i][1] !== 'exit') segs[i] = [Math.max(segs[i - 1][0] + 1, segs[i][0] - 12 - (hsh(id + i) % 30)), segs[i][1]];
+      // 4) длинное свободное время делим на блоки: кто-то за ПК, кто-то в библиотеке, кто-то на площади
+      const T = [], Z = [];
+      for (let i = 0; i < segs.length; i++) {
+        const [t, z] = segs[i], tEnd = segs[i + 1] ? segs[i + 1][0] : t + 120;
+        if (z !== 'free') { T.push(t); Z.push(z); continue; }
+        let b = t, k = 0;
+        while (b < tEnd) { const spot = freeSpot(id, Math.floor(b / 100) + k); if (!Z.length || Z[Z.length - 1] !== spot) { T.push(b); Z.push(spot); } b += 70 + (hsh(id + k) % 60); k++; }
+      }
+      TL.set(id, { t: T, z: Z });
+    }
+  }
+  /** Видимая зона студента в момент simT и время, до которого он там пробудет. */
+  function vzone(a) {
+    const tl = TL.get(a.id);
+    if (!tl || !tl.t.length) return { z: a.zone, t1: simT + 30 };
+    let lo = 0, hi = tl.t.length - 1;
+    if (simT < tl.t[0]) return { z: 'dorm', t1: tl.t[0] };
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (tl.t[mid] <= simT) lo = mid; else hi = mid - 1; }
+    let z = tl.z[lo];
+    // на дуэли — всегда на арене (и на сцене при вручении), даже если сглаживание решило иначе
+    if (a.duelKey) z = 'arena';
+    else if (a.zone === 'stage' || a.zone === 'hall' && S.ceremony) z = a.zone;
+    return { z, t1: tl.t[lo + 1] ?? simT + 120 };
+  }
+
+  async function loadData() {
+    const el = $('replay');
+    const raw = el.textContent.trim();
+    if (raw && el.type === 'application/gzip-base64') {
+      const bin = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+      const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const j = JSON.parse(await new Response(stream).text());
+      EVENTS = j.events; META = j.meta;
+    } else if (raw) {
+      const j = JSON.parse(raw); EVENTS = j.events; META = j.meta;
+    } else if (location.protocol.startsWith('http')) {
+      LIVE = true;
+      const es = new EventSource('/events');
+      es.onmessage = (e) => {
+        const ev = JSON.parse(e.data);
+        let i = EVENTS.length;
+        while (i > 0 && (EVENTS[i - 1].t > ev.t || (EVENTS[i - 1].t === ev.t && EVENTS[i - 1].s > ev.s))) i--;
+        EVENTS.splice(i, 0, ev);
+        if (i < cursor) resetTo(simT);
+      };
+    }
+    if (!LIVE && EVENTS.length) { stretchDays(EVENTS); buildTimelines(EVENTS); }
+    $('mode').textContent = LIVE ? '● вживую' : EVENTS.length ? 'запись прогона' : 'нет данных';
+    if (LIVE) $('mode').classList.add('live');
+    $('loading').style.display = EVENTS.length || LIVE ? 'none' : 'grid';
+    if (!EVENTS.length && !LIVE) $('loading').textContent = 'Нет данных прогона';
+  }
+
+  // ================================================================ состояние мира (общее для обоих видов)
+  let S;
+  function fresh() {
+    return { agents: new Map(), topics: [], topicN: {}, day: 0, sem: 0, semDay: 0, dayLabel: '', feed: [], reports: [], audits: [],
+             duels: new Map(), battles: new Map(), ceremony: false, done: null, semEnds: [], staffLog: [], groups: [], confetti: -1e9, visits: 0 };
+  }
+  function mk(a, role) {
+    return { id: a.id, name: a.name, role, group: role === 'student' ? a.group : role, lang: a.lang || null, groupName: a.groupName || '', sem: a.sem || 0,
+      profile: a.profile || null, trait: a.trait || null, zone: role === 'student' ? 'dorm' : role === 'teacher' ? 'office' : 'rectorate',
+      x: 0, y: 0, path: [], walk: 0, dir: 1, bubble: null, help: false, sleeping: false, topicsDone: 0, xp: 0, solved: 0, rank: 'Новичок',
+      finished: false, diploma: null, history: [], duelKey: null, crown: -1e9, ok: 0, bad: 0, gone: false, hire: a.hire || 1, fired: false, kpi: null };
+  }
+  const nameOf = (id) => (S.agents.get(id) || { name: id }).name;
+  const hhmm = (t) => { const m = ((t % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
+  const dirty = { feed: true, people: true, groups: true, staff: true, about: true };
+  function pushFeed(t, who, text, kind) {
+    S.feed.push({ t, who, text, kind, day: S.semDay, sem: S.sem });
+    if (S.feed.length > 700) S.feed.splice(0, S.feed.length - 700);
+    dirty.feed = true;
+  }
+
+  // ---------------------------------------------------------------- геометрия города (логические координаты)
+  const TW = 1800, TH = 1000;
+  const GROUND = 905;
+  const FLOOR = { java: 365, cpp: 545, python: 725 };
+  const STAIRS = [92, 1312];
+  const deskX = (n) => 150 + (n - 1) * 46;
+  const OFFICE_X = 1200, HALL = { x0: 640, x1: 980 }, STAGE_X = 1030, LIB = { x0: 405, x1: 600 }, LOBBY = { x0: 130, x1: 380 };
+  const ARENA = { x0: 1345, x1: 1640 }, DORM_X = 1720;
+
+  // занятые места в каждой зоне: стабильные слоты, чтобы человечки не «прыгали»
+  const slots = new Map();
+  function slotOf(key, id) {
+    let m = slots.get(key); if (!m) { m = new Map(); slots.set(key, m); }
+    if (m.has(id)) return m.get(id);
+    const used = new Set(m.values()); let k = 0; while (used.has(k)) k++;
+    m.set(id, k); return k;
+  }
+  function freeSlot(key, id) { const m = slots.get(key); if (m) m.delete(id); }
+  const zoneKey = (a) => (a.zone.startsWith('topic:') ? `${a.lang}|${a.zone}` : a.zone);
+
+  function townTarget(a) {
+    const z = a.zone;
+    if (a.role === 'director') {
+      if (z.startsWith('office:')) return [OFFICE_X - 45, FLOOR[z.slice(7)]];
+      if (z === 'stage') return [STAGE_X + 40, GROUND - 32];
+      return [OFFICE_X + 20, GROUND];
+    }
+    if (a.role === 'teacher') {
+      const fy = FLOOR[a.lang];
+      if (z.startsWith('topic:')) return [deskX(S.topicN[z.slice(6)] || 1) + 20, fy];
+      if (z === 'stage') return [STAGE_X - 20 - LANGS.indexOf(a.lang) * 22, GROUND - 32];
+      if (z === 'arena') return [ARENA.x0 + 40 + LANGS.indexOf(a.lang) * 100, GROUND];
+      if (z === 'exit') return [TW + 60, GROUND];
+      return [OFFICE_X, fy];
+    }
+    const k = slotOf(zoneKey(a), a.id);
+    if (z.startsWith('topic:')) return [deskX(S.topicN[z.slice(6)] || 1) - 14 + (k % 4) * 9, FLOOR[a.lang] - Math.floor(k / 4) * 4];
+    if (z === 'arena') {
+      if (a.duelKey && S.duels.has(a.duelKey)) {
+        const d = S.duels.get(a.duelKey);
+        return [ARENA.x0 + 26 + (d.pad % 9) * 31 + (d.a === a.id ? 0 : 13), GROUND - Math.floor(d.pad / 9) * 7];
+      }
+      return [ARENA.x0 + 8 + (k % 40) * 7, GROUND - Math.floor(k / 40) * 5];
+    }
+    if (z === 'hall') return [HALL.x0 + (k % 48) * 7, GROUND - Math.floor(k / 48) * 5];
+    if (z === 'stage') return [STAGE_X + 15, GROUND - 32];
+    if (z === 'lib') return [LIB.x0 + 10 + (k % 26) * 7, GROUND - Math.floor(k / 26) * 5];
+    if (z === 'gate') return [LOBBY.x0 + (k % 36) * 7, GROUND - Math.floor(k / 36) * 5];
+    if (z === 'exit') return [TW + 60, GROUND];
+    return [DORM_X, GROUND]; // общежитие
+  }
+  function route(a, tx, ty) {
+    const pts = [];
+    if (Math.abs(a.y - ty) > 6) {
+      const s = STAIRS.reduce((b, x) => (Math.abs(a.x - x) + Math.abs(tx - x) < Math.abs(a.x - b) + Math.abs(tx - b) ? x : b), STAIRS[0]);
+      pts.push([s, a.y], [s, ty]);
+    }
+    pts.push([tx, ty]);
+    return pts;
+  }
+  let instantMoves = false;
+  function relocate(a) {
+    const [tx, ty] = townTarget(a);
+    if (instantMoves || !a.x) { a.x = tx; a.y = ty; a.path = []; return; }
+    a.path = route(a, tx, ty);
+  }
+  function setZone(a, z) {
+    if (a.role === 'student') freeSlot(zoneKey(a), a.id);
+    a.zone = z; relocate(a);
+  }
+
+  // ---------------------------------------------------------------- применение событий
+  function apply(ev) {
+    switch (ev.type) {
+      case 'init': {
+        META = META || ev.meta;
+        S.topics = ev.topics; ev.topics.forEach((t) => { S.topicN[t.id] = t.n; });
+        const d = mk(ev.director, 'director'); S.agents.set(d.id, d); relocate(d);
+        for (const t of ev.teachers) { const o = mk(t, 'teacher'); S.agents.set(o.id, o); relocate(o); }
+        dirty.about = dirty.staff = true; break;
+      }
+      case 'enroll': {
+        S.sem = ev.sem; S.groups = S.groups.concat(ev.groups);
+        for (const a of ev.agents) { const o = mk(a, 'student'); S.agents.set(o.id, o); o.x = DORM_X; o.y = GROUND; }
+        pushFeed(ev.t, null, `📥 Набор ${ev.sem}: ${ev.agents.length} новых студентов, группы ${ev.groups.map((g) => g.name).join(', ')}`, 'day');
+        dirty.people = dirty.groups = true; break;
+      }
+      case 'day': S.day = ev.day; S.sem = ev.sem || S.sem; S.semDay = ev.semDay || ev.day; S.dayLabel = ev.label || '';
+        pushFeed(ev.t, null, ev.label ? `☀️ ${ev.label}` : `☀️ Семестр ${S.sem}, учебный день ${S.semDay}`, 'day'); break;
+      case 'move': { const a = S.agents.get(ev.who); if (a && !a.gone) setZone(a, ev.to); break; }
+      case 'leave': { const a = S.agents.get(ev.who); if (a) { a.duelKey = null; setZone(a, 'dorm'); } break; }
+      case 'say': {
+        const a = S.agents.get(ev.who); if (!a) break;
+        a.bubble = { text: ev.text, kind: ev.kind, t: ev.t };
+        a.history.push({ t: ev.t, text: ev.text, kind: ev.kind }); if (a.history.length > 40) a.history.shift();
+        if (ev.kind === 'ok') a.ok++; if (ev.kind === 'bad') a.bad++;
+        if (a.role !== 'student' || !['info', 'ok', 'bad'].includes(ev.kind)) pushFeed(ev.t, ev.who, ev.text, ev.kind);
+        break;
+      }
+      case 'progress': { const a = S.agents.get(ev.who); if (a) { a.topicsDone = ev.topicsDone; a.xp = ev.xp; a.solved = ev.solved; a.rank = ev.rank; dirty.people = true; } break; }
+      case 'finished': { const a = S.agents.get(ev.who); if (a) a.finished = true; break; }
+      case 'help': { const a = S.agents.get(ev.who); if (a) a.help = true; const tch = ev.teacher && S.agents.get(ev.teacher); if (tch) tch.helping = ev.who; break; }
+      case 'teacher_visit': { const a = S.agents.get(ev.who); if (a) a.help = false; S.visits++; break; }
+      case 'teacher_sleep': { const a = S.agents.get(ev.who); if (a) { a.sleeping = true; } pushFeed(ev.t, ev.who, 'уснул(а) в кабинете 😴', 'bad'); break; }
+      case 'teacher_wake': { const a = S.agents.get(ev.who); if (a) a.sleeping = false; if (ev.byDirector) pushFeed(ev.t, 'director', `разбудил(а): ${nameOf(ev.who)}`, 'director'); break; }
+      case 'duel_start': {
+        const key = `${ev.a}|${ev.b}`;
+        const used = new Set([...S.duels.values()].map((d) => d.pad));
+        let pad = 0; while (used.has(pad)) pad++;
+        S.duels.set(key, { a: ev.a, b: ev.b, pad, t: ev.t });
+        for (const id of [ev.a, ev.b]) { const a = S.agents.get(id); if (a) { a.duelKey = key; setZone(a, 'arena'); } }
+        break;
+      }
+      case 'duel_end': {
+        S.duels.delete(`${ev.a}|${ev.b}`);
+        const w = ev.winner && S.agents.get(ev.winner); if (w) w.crown = ev.t;
+        for (const id of [ev.a, ev.b]) { const a = S.agents.get(id); if (a) a.duelKey = null; }
+        break;
+      }
+      case 'battle_start': S.battles.set(ev.code, { lang: ev.lang, t: ev.t }); pushFeed(ev.t, ev.teacher, `🏟 итоговая битва по ${LNAME[ev.lang]}, комната ${ev.code}`, 'duel'); break;
+      case 'battle_end': S.battles.delete(ev.code); pushFeed(ev.t, null, `🏆 ${LNAME[ev.lang]}: ${ev.rows.slice(0, 3).map((r) => `${r.name} ${r.score}`).join(' · ')}`, 'win'); break;
+      case 'report': S.reports.push(ev); dirty.groups = true; break;
+      case 'director_audit': S.audits.push(ev); for (const k of ev.kpis) { const a = S.agents.get(k.teacher); if (a) a.kpi = k; } dirty.staff = true; break;
+      case 'teacher_fired': { const a = S.agents.get(ev.who); if (a) { a.fired = true; a.sleeping = false; setZone(a, 'exit'); }
+        S.staffLog.push({ t: ev.t, type: 'fired', who: ev.who, name: nameOf(ev.who), lang: ev.lang }); pushFeed(ev.t, 'director', `уволил(а): ${nameOf(ev.who)}`, 'bad'); dirty.staff = true; break; }
+      case 'teacher_hired': { const o = mk(ev.teacher, 'teacher'); o.x = TW + 40; o.y = GROUND; S.agents.set(o.id, o); relocate(o);
+        S.staffLog.push({ t: ev.t, type: 'hired', who: o.id, name: o.name, lang: o.lang }); pushFeed(ev.t, o.id, 'принят(а) на работу 👋', 'teacher'); dirty.staff = true; break; }
+      case 'opening': S.ceremony = true; S.opening = true; pushFeed(ev.t, null, `🎉 Открытие ${ev.year}-го учебного года в актовом зале`, 'day'); break;
+      case 'opening_end': S.ceremony = false; S.opening = false; break;
+      case 'ceremony_start': S.ceremony = true; pushFeed(ev.t, null, `🎓 Выпускной ${ev.sem}-го набора в актовом зале`, 'day'); break;
+      case 'ceremony_end': S.ceremony = false; break;
+      case 'diploma': { const a = S.agents.get(ev.who); if (a) { a.diploma = ev.kind; a.dipT = ev.t; } S.confetti = ev.t; dirty.people = true; break; }
+      case 'diplomas': for (const id of ev.ids) { const a = S.agents.get(id); if (a) a.diploma = ev.kind; } dirty.people = true; break;
+      case 'award': { const a = S.agents.get(ev.who); if (a) a.award = ev.title; S.confetti = ev.t; break; }
+      case 'semester_end': S.semEnds.push(ev); dirty.groups = true; break;
+      case 'depart': for (const id of ev.ids) { const a = S.agents.get(id); if (a) { a.leaving = true; setZone(a, 'exit'); } }
+        pushFeed(ev.t, null, `👋 Выпускники ${ev.sem}-го набора покидают кампус`, 'day'); dirty.people = true; break;
+      case 'done': S.done = ev; dirty.groups = dirty.staff = true; pushFeed(ev.t, null, '✅ Эксперимент завершён — см. вкладку «Итоги»', 'ok'); break;
+    }
+  }
+
+  // ================================================================ воспроизведение
+  let phase = '';
+  const PH_ICON = { 'утро': '🌅', 'день': '☀️', 'вечер': '🌇', 'ночь': '🌙' };
+  let simT = 0, cursor = 0, speed = 10, playing = true, lastFrame = performance.now(), selected = null, view = '3d';
+  let epochN = 0;
+  function resetTo(t) {
+    epochN++;
+    S = fresh(); slots.clear(); cursor = 0; instantMoves = true;
+    while (cursor < EVENTS.length && EVENTS[cursor].t <= t) apply(EVENTS[cursor++]);
+    instantMoves = false;
+    for (const a of S.agents.values()) {
+      const [x, y] = townTarget(a); a.x = x; a.y = y; a.path = [];
+      if ((a.leaving || a.fired) && a.zone === 'exit') a.gone = true;
+    }
+    simT = t; for (const k in dirty) dirty[k] = true;
+  }
+  S = fresh();
+  const endT = () => (EVENTS.length ? EVENTS[EVENTS.length - 1].t : 0);
+  /** Учебный план: одна тема в день (день семестра N → тема N, после 20-го дня — повторение). */
+  function planTopic() { const n = Math.min(Math.max(1, S.semDay || 1), S.topics.length || 20); return S.topics.find((t) => t.n === n) || null; }
+  function inSession(t = simT) { const m = ((t % 1440) + 1440) % 1440; return m >= 470 && m <= 1260; }
+  function step(dt) {
+    if (!playing || !EVENTS.length) return;
+    let next = simT + dt * speed;
+    // пустые промежутки: днём ×4, вечером (закат) ×2.5, ночью ×14 — ночь видно несколько секунд, а вечер дольше
+    if (cursor < EVENTS.length && EVENTS[cursor].t - simT > 25) {
+      const m = ((simT % 1440) + 1440) % 1440;
+      const k = LIVE ? (inSession(simT) ? 40 : 12) : m >= 480 && m < 1110 ? 4 : m >= 1110 && m < 1290 ? 2.5 : 14;
+      next = Math.min(EVENTS[cursor].t - 4, simT + dt * Math.max(speed, 10) * k);
+      next = Math.max(next, simT + dt * speed);
+    }
+    if (!LIVE && next >= endT()) { next = endT(); playing = false; $('play').textContent = '▶'; }
+    if (LIVE && cursor >= EVENTS.length) next = Math.min(next, endT());
+    while (cursor < EVENTS.length && EVENTS[cursor].t <= next) apply(EVENTS[cursor++]);
+    simT = Math.max(simT, next);
+  }
+  function moveAgents(dt) {
+    const v = 240 * Math.max(1, speed / 10);
+    for (const a of S.agents.values()) {
+      let budget = v * dt;
+      while (a.path.length && budget > 0) {
+        const [tx, ty] = a.path[0];
+        const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+        if (Math.abs(dx) > 0.5) a.dir = dx < 0 ? -1 : 1;
+        if (d <= budget) { a.x = tx; a.y = ty; a.path.shift(); budget -= d; a.walk += d; }
+        else { a.x += (dx / d) * budget; a.y += (dy / d) * budget; a.walk += budget; budget = 0; }
+      }
+      if ((a.leaving || a.fired) && !a.path.length && a.x > TW) a.gone = true;
+    }
+  }
+
+  // ================================================================ камера
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let cw = 0, ch = 0, dpr = 1;
+  const cam = { town: { z: 1, x: 0, y: 0 }, map: { z: 1, x: 0, y: 0 } };
+  let fitScale = 1, fitX = 0, fitY = 0;
+  const MW = 1500, MH = 860;
+  function worldSize() { return view === 'town' ? [TW, TH] : [MW, MH]; }
+  function resize() { const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; cw = r.width; ch = r.height; cv.width = cw * dpr; cv.height = ch * dpr; }
+  const viewH = () => ch - 34;
+  function origin() {
+    const c = cam[view];
+    return [fitX * c.z + c.x + (1 - c.z) * cw / 2, fitY * c.z + c.y + (1 - c.z) * viewH() / 2, fitScale * c.z];
+  }
+  function applyCam() {
+    const [w, h] = worldSize();
+    fitScale = Math.min(cw / w, viewH() / h); fitX = (cw - w * fitScale) / 2; fitY = (viewH() - h * fitScale) / 2;
+    const [ox, oy, s] = origin();
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+  }
+  function toWorld(px, py) { const [ox, oy, s] = origin(); return [(px - ox) / s, (py - oy) / s]; }
+  window.addEventListener('resize', resize);
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const c = cam[view]; const r = cv.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const [wx, wy] = toWorld(px, py);
+    c.z = Math.max(1, Math.min(6, c.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    const s = fitScale * c.z;
+    c.x = px - wx * s - fitX * c.z - (1 - c.z) * cw / 2; c.y = py - wy * s - fitY * c.z - (1 - c.z) * viewH() / 2;
+  }, { passive: false });
+  let drag = null;
+  cv.addEventListener('mousedown', (e) => { drag = { x: e.clientX, y: e.clientY, cx: cam[view].x, cy: cam[view].y, moved: false }; });
+  window.addEventListener('mousemove', (e) => {
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; if (cam[view].z > 1) { cam[view].x = drag.cx + dx; cam[view].y = drag.cy + dy; } }
+  });
+  window.addEventListener('mouseup', (e) => { if (drag && !drag.moved && e.target === cv) pick(e); drag = null; });
+  cv.addEventListener('dblclick', () => { cam[view] = { z: 1, x: 0, y: 0 }; });
+  function pick(e) {
+    const r = cv.getBoundingClientRect();
+    const [x, y] = toWorld(e.clientX - r.left, e.clientY - r.top);
+    let best = null, bd = view === 'town' ? 500 : 120;
+    for (const a of S.agents.values()) {
+      if (a.gone || (a.role === 'student' && a.zone === 'dorm')) continue;
+      const p = view === 'town' ? [a.x, a.y - 18] : mapPos(a); if (!p) continue;
+      const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+      if (d < bd) { bd = d; best = a; }
+    }
+    selected = best ? best.id : null; dirty.people = true;
+    if (best) document.querySelector('[data-tab="people"]').click();
+  }
+
+  // ================================================================ отрисовка: общее
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function text(t, x, y, size, color, weight = 700, align = 'left') { ctx.font = `${weight} ${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillText(t, x, y); }
+  function wrapLines(t, maxW, font) {
+    ctx.font = font; const words = t.split(' '); const out = []; let line = '';
+    for (const w of words) { const s = line ? `${line} ${w}` : w; if (ctx.measureText(s).width > maxW && line) { out.push(line); line = w; } else line = s; }
+    if (line) out.push(line); if (out.length > 3) { out.length = 3; out[2] = out[2].replace(/.{0,2}$/, '…'); }
+    return out;
+  }
+  let placed = [];
+  const hit = (r) => placed.some((p) => r.x < p.x + p.w + 3 && r.x + r.w + 3 > p.x && r.y < p.y + p.h + 3 && r.y + r.h + 3 > p.y);
+  function bubble(a, x, y, maxW, alpha, force) {
+    const font = '600 11px system-ui, sans-serif';
+    const lines = wrapLines(a.bubble.text, maxW, font); ctx.font = font;
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 12, h = lines.length * 13 + 8;
+    const bx = Math.max(2, Math.min(TW - w - 2, x - w / 2));
+    let by = y - h - 6;
+    // пузыри не налезают друг на друга: пробуем поднять, иначе пропускаем (кроме преподавателей/директора)
+    if (hit({ x: bx, y: by, w, h })) {
+      let k = 1;
+      while (k <= (force ? 5 : 1) && hit({ x: bx, y: by - k * (h + 4), w, h })) k++;
+      if (k > (force ? 5 : 1)) { if (!force) return; } else by -= k * (h + 4);
+    }
+    placed.push({ x: bx, y: by, w, h });
+    ctx.globalAlpha = alpha;
+    rr(bx, by, w, h, 6); ctx.fillStyle = a.role === 'student' ? 'rgba(12,22,40,.95)' : a.role === 'director' ? 'rgba(52,42,6,.96)' : 'rgba(30,22,58,.96)'; ctx.fill();
+    const c = COL[a.bubble.kind] || COL.info;
+    ctx.strokeStyle = c; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 4, by + h); ctx.lineTo(x, by + h + 5); ctx.lineTo(x + 4, by + h); ctx.fillStyle = c; ctx.fill();
+    lines.forEach((l, i) => text(l, bx + 6, by + 15 + i * 13, 11, '#eef4ff', 600));
+    ctx.globalAlpha = 1;
+  }
+  function chooseBubbles(list, keyOf, maxN) {
+    const life = (a) => (a.role === 'student' ? 8 : 16);
+    const live = list.filter((a) => a.bubble && simT - a.bubble.t < life(a) && simT >= a.bubble.t && !(a.role === 'student' && a.zone === 'dorm'));
+    const best = new Map();
+    const score = (b) => b.bubble.t + (b.bubble.kind === 'info' ? 0 : 3) + (['help', 'win'].includes(b.bubble.kind) ? 5 : 0);
+    for (const a of live) {
+      if (a.role !== 'student' || a.id === selected) continue;
+      const k = keyOf(a); const cur = best.get(k);
+      if (!cur || score(cur) < score(a)) best.set(k, a);
+    }
+    const out = [...best.values()].sort((p, q) => score(q) - score(p)).slice(0, maxN);
+    for (const a of live) if (a.role !== 'student' || a.id === selected) out.push(a);
+    return out.map((a) => ({ a, alpha: Math.max(0, Math.min(1, (life(a) - (simT - a.bubble.t)) / (life(a) * 0.3))) }));
+  }
+
+  // ================================================================ ВИД 1: ГОРОД (стикмены)
+  function daylight() { const m = ((simT % 1440) + 1440) % 1440; return m > 400 && m < 1230 ? Math.min(1, (m - 400) / 80, (1230 - m) / 80) : 0; }
+  function drawSky(day) {
+    const g = ctx.createLinearGradient(0, -200, 0, GROUND);
+    const mix = (a, b) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * day)).join(',')})`;
+    g.addColorStop(0, mix([8, 14, 40], [86, 164, 226])); g.addColorStop(1, mix([26, 34, 74], [196, 228, 255]));
+    ctx.fillStyle = g; ctx.fillRect(-3000, -1000, TW + 6000, GROUND + 1000);
+    const m = ((simT % 1440) + 1440) % 1440;
+    if (day > 0.05) {
+      const k = Math.max(0, Math.min(1, (m - 420) / 780)), ang = Math.PI * (1 - k);
+      ctx.globalAlpha = day; ctx.beginPath(); ctx.arc(900 + Math.cos(ang) * 820, 260 - Math.sin(ang) * 210, 32, 0, Math.PI * 2); ctx.fillStyle = '#ffe58a'; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(255,255,255,${0.75 * day})`;
+      for (let i = 0; i < 5; i++) { const x = ((simT * 0.5 + i * 430) % (TW + 400)) - 200, y = 50 + (i % 3) * 28; ctx.beginPath(); ctx.ellipse(x, y, 58, 15, 0, 0, Math.PI * 2); ctx.ellipse(x + 34, y - 9, 38, 13, 0, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.beginPath(); ctx.arc(1540, 80, 22, 0, Math.PI * 2); ctx.fillStyle = '#e8ecff'; ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 70; i++) ctx.fillRect((i * 137) % TW, (i * 71) % 180, 2, 2);
+    }
+    ctx.fillStyle = day > 0.5 ? '#3f8f4a' : '#13291c'; ctx.fillRect(-3000, GROUND, TW + 6000, 400);
+    ctx.fillStyle = day > 0.5 ? '#6b7280' : '#262b36'; ctx.fillRect(-3000, GROUND + 24, TW + 6000, 26);
+    ctx.strokeStyle = 'rgba(229,231,235,.8)'; ctx.setLineDash([22, 18]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-3000, GROUND + 37); ctx.lineTo(TW + 3000, GROUND + 37); ctx.stroke(); ctx.setLineDash([]);
+    // деревья
+    for (const tx of [1300, 1652, 20]) { ctx.fillStyle = '#5b3a1e'; ctx.fillRect(tx, GROUND - 40, 7, 40); ctx.beginPath(); ctx.arc(tx + 3, GROUND - 52, 20, 0, Math.PI * 2); ctx.fillStyle = day > 0.5 ? '#2f7d3b' : '#173a22'; ctx.fill(); }
+  }
+
+  function drawUniversity(day) {
+    const x0 = 40, x1 = 1060, top = 200;
+    const ink = day > 0.5 ? '#1f2937' : '#e5e7eb', mute = day > 0.5 ? '#6b7280' : '#9ca3af';
+    ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x0 - 20, top); ctx.lineTo((x0 + x1) / 2, top - 85); ctx.lineTo(x1 + 20, top); ctx.closePath(); ctx.fill();
+    text('IITU · CODEBATTLE', (x0 + x1) / 2, top - 20, 22, '#fde68a', 800, 'center');
+    ctx.fillStyle = '#d6c7ae'; ctx.fillRect(x0, top, x1 - x0, GROUND - top);
+    for (const lang of ['java', 'cpp', 'python']) {
+      const fy = FLOOR[lang];
+      ctx.fillStyle = day > 0.5 ? '#f7f1e6' : '#3a3428'; ctx.fillRect(x0 + 10, fy - 158, x1 - x0 - 20, 158);
+      if (day < 0.5) { ctx.fillStyle = 'rgba(255,214,120,.10)'; ctx.fillRect(x0 + 10, fy - 158, x1 - x0 - 20, 158); }
+      ctx.fillStyle = LCOL[lang]; ctx.fillRect(x0 + 10, fy - 158, 6, 158);
+      ctx.fillStyle = '#8b6b4a'; ctx.fillRect(x0, fy, x1 - x0, 7);
+      text(`${LNAME[lang]} · факультет`, x0 + 100, fy - 136, 15, ink, 800);
+      const here = [...S.agents.values()].filter((a) => a.role === 'student' && !a.gone && a.lang === lang && a.zone.startsWith('topic:')).length;
+      text(`на парах: ${here}`, x0 + 100, fy - 120, 11, mute, 600);
+      ctx.fillStyle = '#1f3b2c'; ctx.fillRect(340, fy - 152, 270, 40); ctx.strokeStyle = '#8b6b4a'; ctx.lineWidth = 3; ctx.strokeRect(340, fy - 152, 270, 40);
+      text(lang === 'python' ? 'print("Hello, CodeBattle!")' : lang === 'cpp' ? 'cout << "Hello" << endl;' : 'System.out.println("Hi");', 475, fy - 127, 12, '#d1fae5', 600, 'center');
+      for (const tp of S.topics) {
+        const dx = deskX(tp.n), adv = tp.level === 'advanced';
+        ctx.fillStyle = adv ? '#6d28d9' : '#a16207'; ctx.fillRect(dx - 17, fy - 24, 34, 5);
+        ctx.fillStyle = '#57534e'; ctx.fillRect(dx - 15, fy - 19, 3, 19); ctx.fillRect(dx + 12, fy - 19, 3, 19);
+        ctx.fillStyle = '#111827'; ctx.fillRect(dx - 7, fy - 34, 14, 10); ctx.fillStyle = inSession() ? '#38bdf8' : '#1e293b'; ctx.fillRect(dx - 6, fy - 33, 12, 8);
+        text(String(tp.n), dx, fy - 42, 10, adv ? '#7c3aed' : mute, 800, 'center');
+      }
+      text('★ 15–20 — продвинутый уровень', x1 - 16, fy - 136, 10, '#7c3aed', 700, 'right');
+    }
+    const gy = GROUND, gt = FLOOR.python + 7;
+    ctx.fillStyle = day > 0.5 ? '#efe6d6' : '#2f2a22'; ctx.fillRect(x0 + 10, gt, x1 - x0 - 20, gy - gt);
+    text('Холл', LOBBY.x0, gt + 24, 13, ink, 800);
+    text('Библиотека', LIB.x0, gt + 24, 13, ink, 800);
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = ['#b91c1c', '#1d4ed8', '#047857', '#a16207', '#7c3aed'][i]; ctx.fillRect(LIB.x0 + i * 38, gt + 36, 32, 70); ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 0; k < 7; k++) ctx.fillRect(LIB.x0 + i * 38 + 3 + k * 4, gt + 40, 2, 62); }
+    text('Актовый зал', HALL.x0, gt + 24, 13, ink, 800);
+    ctx.fillStyle = '#7c2d12'; ctx.fillRect(STAGE_X - 80, gy - 32, 150, 32);
+    ctx.fillStyle = '#991b1b'; ctx.fillRect(STAGE_X - 84, gt + 4, 12, gy - gt - 36); ctx.fillRect(STAGE_X + 62, gt + 4, 12, gy - gt - 36);
+    ctx.fillStyle = '#7f1d1d'; ctx.fillRect(STAGE_X - 84, gt + 4, 158, 12);
+    if (S.ceremony) text(S.opening ? '🎉 ОТКРЫТИЕ ГОДА' : '🎓 НАГРАЖДЕНИЕ', STAGE_X - 5, gt + 50, 15, '#b91c1c', 800, 'center');
+    ctx.strokeStyle = '#78716c'; ctx.lineWidth = 3;
+    for (const fy of [FLOOR.cpp, FLOOR.python, GROUND]) { ctx.beginPath(); ctx.moveTo(x0 + 20, fy); ctx.lineTo(x0 + 78, fy - 172); ctx.stroke(); }
+    ctx.fillStyle = '#5b3a1e'; ctx.fillRect(x1 - 6, gy - 60, 14, 60);
+  }
+
+  function drawStaffBuilding(day) {
+    const x0 = 1080, x1 = 1320;
+    ctx.fillStyle = '#b8c2d0'; ctx.fillRect(x0, 200, x1 - x0, GROUND - 200);
+    ctx.fillStyle = '#334155'; ctx.fillRect(x0 - 8, 190, x1 - x0 + 16, 14);
+    text('ПРЕПОДАВАТЕЛЬСКАЯ', (x0 + x1) / 2, 182, 13, '#e2e8f0', 800, 'center');
+    for (const lang of LANGS) {
+      const fy = FLOOR[lang];
+      ctx.fillStyle = day > 0.5 ? '#f1f5f9' : '#2b3442'; ctx.fillRect(x0 + 8, fy - 158, x1 - x0 - 16, 158);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(x0, fy, x1 - x0, 7);
+      text(`Кабинет ${LNAME[lang]}`, x0 + 16, fy - 138, 12, day > 0.5 ? '#334155' : '#cbd5e1', 800);
+      ctx.fillStyle = '#7c5a3a'; ctx.fillRect(OFFICE_X - 30, fy - 26, 70, 6); ctx.fillRect(OFFICE_X - 26, fy - 20, 4, 20); ctx.fillRect(OFFICE_X + 32, fy - 20, 4, 20);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(OFFICE_X + 8, fy - 44, 26, 18); ctx.fillStyle = '#22d3ee'; ctx.fillRect(OFFICE_X + 10, fy - 42, 22, 14);
+      const t = [...S.agents.values()].find((a) => a.role === 'teacher' && a.lang === lang && !a.gone && !a.fired);
+      if (t && t.kpi) text(`предупр. ${t.kpi.warnings} · выговоров ${t.kpi.reprimands}`, x0 + 16, fy - 122, 10, t.kpi.reprimands ? '#dc2626' : '#64748b', 700);
+    }
+    const gt = FLOOR.python + 7;
+    ctx.fillStyle = day > 0.5 ? '#fef9c3' : '#3b3416'; ctx.fillRect(x0 + 8, gt, x1 - x0 - 16, GROUND - gt);
+    text('Ректорат', x0 + 16, gt + 22, 13, day > 0.5 ? '#854d0e' : '#fde68a', 800);
+    ctx.fillStyle = '#78350f'; ctx.fillRect(OFFICE_X - 10, GROUND - 30, 80, 8);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    for (const fy of [FLOOR.cpp, FLOOR.python, GROUND]) { ctx.beginPath(); ctx.moveTo(x1 - 10, fy); ctx.lineTo(x1 - 62, fy - 172); ctx.stroke(); }
+  }
+
+  function drawArenaAndDorm(day) {
+    const x0 = ARENA.x0 - 20, x1 = ARENA.x1 + 20;
+    ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.moveTo(x0, GROUND); ctx.lineTo(x0 + 20, GROUND - 170); ctx.lineTo(x1 - 20, GROUND - 170); ctx.lineTo(x1, GROUND); ctx.closePath(); ctx.fill();
+    for (let r = 0; r < 6; r++) { ctx.fillStyle = r % 2 ? '#64748b' : '#566173'; ctx.fillRect(x0 + 24 + r * 4, GROUND - 165 + r * 18, x1 - x0 - 48 - r * 8, 12); }
+    ctx.fillStyle = '#1e3a2b'; ctx.fillRect(x0 + 10, GROUND - 40, x1 - x0 - 20, 40);
+    const busy = S.duels.size || S.battles.size;
+    text('⚔️ АРЕНА', (x0 + x1) / 2, GROUND - 180, 18, busy ? '#22d3ee' : (day > 0.5 ? '#1f2937' : '#e2e8f0'), 800, 'center');
+    if (S.battles.size) text('ИТОГОВАЯ БИТВА', (x0 + x1) / 2, GROUND - 120, 14, '#fff', 800, 'center');
+    else if (S.duels.size) text(`дуэлей сейчас: ${S.duels.size}`, (x0 + x1) / 2, GROUND - 120, 13, '#e0f2fe', 700, 'center');
+    if (busy) { ctx.fillStyle = 'rgba(255,255,200,.10)'; ctx.beginPath(); ctx.moveTo(x0 + 20, GROUND - 170); ctx.lineTo(x0 + 120, GROUND); ctx.lineTo(x0 + 230, GROUND); ctx.fill(); ctx.beginPath(); ctx.moveTo(x1 - 20, GROUND - 170); ctx.lineTo(x1 - 120, GROUND); ctx.lineTo(x1 - 230, GROUND); ctx.fill(); }
+    const dx = 1668, dw = 125, dt = 430;
+    ctx.fillStyle = '#9a3412'; ctx.fillRect(dx, dt, dw, GROUND - dt);
+    ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.moveTo(dx - 8, dt); ctx.lineTo(dx + dw / 2, dt - 40); ctx.lineTo(dx + dw + 8, dt); ctx.fill();
+    text('ОБЩЕЖИТИЕ', dx + dw / 2, dt + 18, 11, '#fed7aa', 800, 'center');
+    const home = [...S.agents.values()].filter((a) => a.role === 'student' && !a.gone && a.zone === 'dorm').length;
+    const lit = Math.min(28, Math.ceil(home / 7));
+    for (let i = 0; i < 28; i++) { const c = i % 4, r = Math.floor(i / 4); ctx.fillStyle = i < lit ? (day > 0.5 ? '#fde68a' : '#facc15') : '#1f2937'; ctx.fillRect(dx + 12 + c * 28, dt + 30 + r * 58, 18, 26); }
+    text(`дома: ${home}`, dx + dw / 2, GROUND - 6, 11, '#fff', 700, 'center');
+  }
+
+  function stickman(a, now) {
+    const x = a.x, y = a.y;
+    const sc = a.role === 'student' ? 0.92 : 1.1;
+    const c = a.role === 'student' ? COL[a.group] : a.role === 'director' ? COL.director : COL.teacher;
+    const moving = a.path.length > 0;
+    const ph = a.walk * 0.13;
+    const atDesk = !moving && a.role === 'student' && a.zone.startsWith('topic:');
+    const dueling = !moving && a.duelKey;
+    const onStage = !moving && a.zone === 'stage';
+    ctx.save(); ctx.translate(x, y); ctx.scale((a.dir || 1) * sc, sc);
+    ctx.strokeStyle = c; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    if (a.sleeping && !moving && a.zone === 'office') {
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-6, -14); ctx.lineTo(8, -22); ctx.stroke();
+      ctx.beginPath(); ctx.arc(14, -24, 6, 0, Math.PI * 2); ctx.fillStyle = '#fff3e0'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+      const z = (now / 450) % 3;
+      text('z', x + 18 + z * 5, y - 34 - z * 7, 10 + z * 3, '#e9d5ff', 800);
+      return;
+    }
+    const leg = moving ? Math.sin(ph) * 7 : 0;
+    ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(-4 - leg, 0); ctx.moveTo(0, -16); ctx.lineTo(4 + leg, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, -32); ctx.stroke();
+    let lA, rA;
+    if (a.help && !moving) { lA = [-7, -40]; rA = [6, -22]; }
+    else if (dueling) { const s = Math.sin(now / 90 + a.x) * 4; lA = [-9, -36 + s]; rA = [9, -38 - s]; }
+    else if (onStage) { lA = [-8, -43]; rA = [8, -43]; }
+    else if (atDesk) { const s = Math.sin(now / 110 + a.x) * 2; lA = [8, -22 + s]; rA = [10, -23 - s]; }
+    else if (moving) { const s = Math.sin(ph) * 6; lA = [-5 + s, -18]; rA = [5 - s, -18]; }
+    else { lA = [-6, -19]; rA = [6, -19]; }
+    ctx.beginPath(); ctx.moveTo(0, -29); ctx.lineTo(...lA); ctx.moveTo(0, -29); ctx.lineTo(...rA); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -38, 6, 0, Math.PI * 2); ctx.fillStyle = '#fff3e0'; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+    if (a.role === 'teacher') { ctx.strokeStyle = '#312e81'; ctx.lineWidth = 1.2; ctx.strokeRect(-4, -40, 3.5, 3); ctx.strokeRect(1, -40, 3.5, 3); }
+    if (a.role === 'director') { ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-2, -22); ctx.lineTo(0, -19); ctx.lineTo(2, -22); ctx.fill(); ctx.fillStyle = '#1f2937'; ctx.fillRect(-7, -48, 14, 4); }
+    if (a.finished && a.role === 'student') { ctx.fillStyle = '#111827'; ctx.fillRect(-8, -46, 16, 3); ctx.fillRect(-3, -49, 6, 3); ctx.fillStyle = '#facc15'; ctx.fillRect(7, -46, 1.5, 6); }
+    if (a.diploma && (onStage || (S.ceremony && a.diploma === 'honors'))) { ctx.fillStyle = a.diploma === 'honors' ? '#dc2626' : '#2563eb'; ctx.fillRect(5, -50, 10, 7); }
+    ctx.restore();
+    if (simT - a.crown < 25 && simT >= a.crown) text('👑', x, y - 52 * sc, 12, '#fff', 400, 'center');
+    if (a.help && !moving) text('✋', x - 8, y - 46 * sc, 11, '#fff', 400, 'center');
+    if (selected === a.id) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 2, 12, 4, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+
+  function confetti(now) {
+    if (!S.ceremony || simT - S.confetti > 5 || simT < S.confetti) return;
+    for (let i = 0; i < 80; i++) {
+      const x = HALL.x0 - 40 + ((i * 97 + now * 0.05 * (1 + (i % 3))) % 520), y = FLOOR.python + 20 + ((i * 53 + now * 0.09 * (1 + (i % 4))) % 150);
+      ctx.fillStyle = ['#f87171', '#facc15', '#34d399', '#60a5fa', '#c084fc'][i % 5]; ctx.fillRect(x, y, 4, 2.5);
+    }
+  }
+
+  function drawTown(now) {
+    const day = daylight();
+    drawSky(day); drawUniversity(day); drawStaffBuilding(day); drawArenaAndDorm(day);
+    const list = [...S.agents.values()].filter((a) => !a.gone && !(a.role === 'student' && a.zone === 'dorm' && !a.path.length));
+    list.sort((p, q) => p.y - q.y || (p.role === 'student' ? -1 : 1));
+    for (const a of list) stickman(a, now);
+    confetti(now);
+    const z = cam.town.z;
+    const bubbles = chooseBubbles(list, (a) => (a.duelKey ? `d${Math.floor(a.x / 120)}` : `${a.lang}|${a.zone.startsWith('topic:') ? Math.floor((S.topicN[a.zone.slice(6)] || 1) / (z > 2 ? 1 : 3)) : a.zone}`), z > 2 ? 60 : 24);
+    placed = [];
+    bubbles.sort((p, q) => (p.a.role === 'student' ? 1 : 0) - (q.a.role === 'student' ? 1 : 0));
+    for (const { a, alpha } of bubbles) bubble(a, a.x, a.y - (a.role === 'student' ? 50 : 62), a.role === 'student' ? 170 : 250, alpha, a.role !== 'student' || a.id === selected);
+  }
+
+  // ================================================================ ВИД 2: АНАЛИТИКА (сетка «язык × тема»)
+  const GRID = { x: 30, y: 60, cw: 52, rh: 150 };
+  function cellRect(lang, n) { const li = LANGS.indexOf(lang); return [GRID.x + 120 + (n - 1) * (GRID.cw + 4), GRID.y + 30 + li * (GRID.rh + 14), GRID.cw, GRID.rh]; }
+  const MAP_ARENA = { x: 30, y: 590, w: 700, h: 240 }, MAP_STAFF = { x: 760, y: 590, w: 710, h: 240 };
+  function mapPos(a) {
+    if (a.role !== 'student') {
+      if (a.role === 'teacher' && a.zone.startsWith('topic:')) { const [x, y, w, h] = cellRect(a.lang, S.topicN[a.zone.slice(6)] || 1); return [x + w / 2, y + h - 14]; }
+      const i = a.role === 'director' ? 3 : LANGS.indexOf(a.lang);
+      return [MAP_STAFF.x + 60 + i * 170, MAP_STAFF.y + 140];
+    }
+    const k = slotOf(zoneKey(a), a.id);
+    if (a.zone.startsWith('topic:')) { const [x, y] = cellRect(a.lang, S.topicN[a.zone.slice(6)] || 1); return [x + 7 + (k % 5) * 9.5, y + 28 + Math.floor(k / 5) * 9.5]; }
+    if (a.zone === 'arena') return [MAP_ARENA.x + 20 + (k % 60) * 11, MAP_ARENA.y + 60 + Math.floor(k / 60) * 11];
+    return null;
+  }
+  function drawMap() {
+    ctx.fillStyle = '#0a1222'; ctx.fillRect(-3000, -3000, MW + 6000, MH + 6000);
+    text('Академия: где сейчас каждый студент (строки — языки, столбцы — темы 1–20, фиолетовые — продвинутые)', GRID.x, GRID.y, 15, '#cfe0ff');
+    const studs = [...S.agents.values()].filter((a) => a.role === 'student' && !a.gone);
+    for (const lang of LANGS) {
+      const [, y] = cellRect(lang, 1);
+      text(LNAME[lang], GRID.x, y + 24, 15, LCOL[lang], 800);
+      const L = studs.filter((s) => s.lang === lang && s.sem === S.sem);
+      if (L.length) {
+        text(`сред. ${(L.reduce((s, a) => s + a.topicsDone, 0) / L.length).toFixed(1)} тем`, GRID.x, y + 44, 11, '#7d8db0', 600);
+        text(`окончили ${L.filter((a) => a.finished).length}/${L.length}`, GRID.x, y + 60, 11, '#7d8db0', 600);
+      }
+      for (const tp of S.topics) {
+        const [x, yy, w, h] = cellRect(lang, tp.n);
+        const here = L.filter((s) => s.zone === `topic:${tp.id}`).length;
+        const passed = L.filter((s) => s.topicsDone >= tp.n).length;
+        rr(x, yy, w, h, 6); ctx.fillStyle = here ? '#14294a' : '#0b1527'; ctx.fill();
+        ctx.strokeStyle = tp.level === 'advanced' ? '#6d28d9' : '#1d3256'; ctx.lineWidth = 1; ctx.stroke();
+        text(String(tp.n), x + 5, yy + 15, 11, tp.level === 'advanced' ? '#a78bfa' : '#6b80ad', 800);
+        if (L.length) { ctx.fillStyle = '#0a1120'; ctx.fillRect(x + 4, yy + h - 8, w - 8, 4); ctx.fillStyle = '#34d399'; ctx.fillRect(x + 4, yy + h - 8, (w - 8) * passed / L.length, 4); }
+      }
+    }
+    rr(MAP_ARENA.x, MAP_ARENA.y, MAP_ARENA.w, MAP_ARENA.h, 12); ctx.fillStyle = '#0f1d30'; ctx.fill(); ctx.strokeStyle = S.duels.size ? '#22d3ee' : '#245072'; ctx.lineWidth = 2; ctx.stroke();
+    text(`⚔️ Арена · дуэлей сейчас: ${S.duels.size}${S.battles.size ? ' · ИДЁТ ИТОГОВАЯ БИТВА' : ''}`, MAP_ARENA.x + 16, MAP_ARENA.y + 28, 15, '#cfefff');
+    rr(MAP_STAFF.x, MAP_STAFF.y, MAP_STAFF.w, MAP_STAFF.h, 12); ctx.fillStyle = '#16122b'; ctx.fill(); ctx.strokeStyle = '#4c3c88'; ctx.stroke();
+    text('👩‍🏫 Преподаватели и директор', MAP_STAFF.x + 16, MAP_STAFF.y + 28, 15, '#e3d8ff');
+    const staff = [...S.agents.values()].filter((a) => a.role !== 'student' && !a.gone && !a.fired);
+    for (const a of staff) {
+      const i = a.role === 'director' ? 3 : LANGS.indexOf(a.lang);
+      const x = MAP_STAFF.x + 22 + i * 170;
+      text(a.role === 'director' ? 'Директор' : LNAME[a.lang] + (a.hire > 1 ? ` (№${a.hire})` : ''), x, MAP_STAFF.y + 64, 12, a.role === 'director' ? COL.director : COL.teacher, 800);
+      const where = a.sleeping ? '😴 спит' : a.zone.startsWith('topic:') ? 'помогает студенту' : ['office', 'rectorate'].includes(a.zone) ? 'в кабинете' : a.zone === 'arena' ? 'на Арене' : a.zone === 'stage' ? 'на сцене' : 'обход';
+      text(where, x, MAP_STAFF.y + 82, 11, a.sleeping ? '#f87171' : '#9ca3af', 600);
+      if (a.kpi) text(`предупр. ${a.kpi.warnings} · выгов. ${a.kpi.reprimands}`, x, MAP_STAFF.y + 98, 11, a.kpi.reprimands ? '#f87171' : '#7d8db0', 600);
+    }
+    const cnt = (z) => studs.filter((s) => s.zone === z).length;
+    text(`Общежитие: ${cnt('dorm')} · Холл: ${cnt('gate')} · Библиотека: ${cnt('lib')} · Актовый зал: ${cnt('hall') + cnt('stage')}`, MAP_STAFF.x + 16, MAP_STAFF.y + MAP_STAFF.h - 16, 12, '#9fb3d9', 600);
+    for (const a of [...studs, ...staff]) {
+      const p = mapPos(a); if (!p) continue;
+      ctx.beginPath(); ctx.arc(p[0], p[1], a.role === 'student' ? 3.8 : 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = a.role === 'student' ? COL[a.group] : a.role === 'director' ? COL.director : COL.teacher; ctx.fill();
+      if (a.help) { ctx.strokeStyle = COL.help; ctx.lineWidth = 2; ctx.stroke(); }
+      if (selected === a.id) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, Math.PI * 2); ctx.stroke(); }
+    }
+    if (!inSession() && EVENTS.length) { ctx.fillStyle = 'rgba(2,4,12,.35)'; ctx.fillRect(-3000, -3000, MW + 6000, MH + 6000); text('🌙 вне занятий', MW - 20, 40, 14, '#8da2cc', 700, 'right'); }
+  }
+
+  // ================================================================ панели
+  let feedFilter = 'all', peopleFilter = 'all';
+  function renderFeed() {
+    const isStaff = (w) => w && (w === 'director' || String(w).startsWith('t-'));
+    const fl = (f) => feedFilter === 'all' || (feedFilter === 'staff' ? isStaff(f.who) : feedFilter === 'help' ? ['help', 'hint', 'bad'].includes(f.kind) : ['win', 'duel'].includes(f.kind));
+    const list = S.feed.filter(fl).slice(-200).reverse();
+    $('feed').innerHTML = list.length ? list.map((f) => {
+      const a = f.who && S.agents.get(f.who);
+      const c = a ? (a.role === 'student' ? COL[a.group] : a.role === 'director' ? COL.director : COL.teacher) : '#fff';
+      const who = a ? `<span class="who" style="color:${c}">${esc(a.role === 'student' ? a.name : a.name.replace('ИИ-преподаватель', 'Преп.'))}:</span> ` : '';
+      return `<div class="feed-item"><time>д${f.day} ${hhmm(f.t)}</time><div class="k-${f.kind}">${who}<span>${esc(f.text)}</span></div></div>`;
+    }).join('') : '<div class="empty">Событий пока нет</div>';
+  }
+  $('feedFilters').innerHTML = [['all', 'Всё'], ['staff', 'Преподаватели и директор'], ['help', 'Помощь и ошибки'], ['win', 'Дуэли и награды']].map(([k, l]) => `<button data-ff="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('');
+  $('feedFilters').onclick = (e) => { const b = e.target.closest('[data-ff]'); if (!b) return; feedFilter = b.dataset.ff; document.querySelectorAll('[data-ff]').forEach((x) => x.classList.toggle('on', x === b)); dirty.feed = true; };
+  $('peopleFilters').innerHTML = [['all', 'Все'], ['python', 'Python'], ['cpp', 'C++'], ['java', 'Java'], ['arena', 'Арена'], ['control', 'Контроль'], ['help', 'Ждут помощи']].map(([k, l]) => `<button data-pf="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('');
+  $('peopleFilters').onclick = (e) => { const b = e.target.closest('[data-pf]'); if (!b) return; peopleFilter = b.dataset.pf; document.querySelectorAll('[data-pf]').forEach((x) => x.classList.toggle('on', x === b)); dirty.people = true; };
+
+  function zoneName(a) {
+    const z = a.zone;
+    if (z.startsWith('topic:')) { const t = S.topics.find((x) => x.id === z.slice(6)); return t ? `${LNAME[a.lang]}, парта ${t.n}: ${t.title}` : z; }
+    if (z.startsWith('office:')) return `кабинет ${LNAME[z.slice(7)]}`;
+    return { arena: 'Арена', office: 'кабинет', rectorate: 'ректорат', gate: 'холл', dorm: 'общежитие', lib: 'библиотека', hall: 'актовый зал', stage: 'сцена', exit: 'ушёл(ла) из кампуса' }[z] || z;
+  }
+  const DIP = { honors: '🟥 красный диплом', regular: '🟦 диплом', certificate: 'сертификат' };
+  function renderPeople() {
+    const NT = S.topics.length || 20;
+    let list = [...S.agents.values()].filter((a) => a.role === 'student' && !a.gone && a.sem === S.sem);
+    if (LANGS.includes(peopleFilter)) list = list.filter((a) => a.lang === peopleFilter);
+    else if (peopleFilter === 'arena' || peopleFilter === 'control') list = list.filter((a) => a.group === peopleFilter);
+    else if (peopleFilter === 'help') list = list.filter((a) => a.help);
+    list.sort((a, b) => b.topicsDone - a.topicsDone || b.xp - a.xp);
+    const planN = Math.min(S.semDay || 0, S.topics.length || 20);
+    const pace = (a) => (a.finished || a.topicsDone >= planN + 1 ? 'ahead' : a.topicsDone >= planN - 1 ? 'on' : 'behind');
+    const pc = { ahead: 0, on: 0, behind: 0 }; list.forEach((a) => pc[pace(a)]++);
+    const paceBox = S.semDay ? `<div class="card" style="padding:8px 10px"><b>📅 План: тема ${planN} к концу дня ${S.semDay}</b><div class="note" style="margin-top:4px"><span class="k-ok">опережают ${pc.ahead}</span> · по плану ${pc.on} · <span class="k-bad">отстают ${pc.behind}</span></div></div>` : '';
+    $('people').innerHTML = paceBox.replace(/<div class="card"/, '<tr><td colspan="4"><div class="card"').replace(/<\/div><\/div>$/, '</div></div></td></tr>') + `<tr><th>Студент (${list.length})</th><th>Группа</th><th>Темы</th><th class="num">XP</th></tr>` + list.map((a) => `
+      <tr data-id="${a.id}" class="${selected === a.id ? 'sel' : ''}">
+        <td><i class="dot" style="background:${COL[a.group]}"></i>${esc(a.name)}${a.diploma === 'honors' ? ' 🟥' : a.finished ? ' 🎓' : ''}${a.help ? ' ✋' : ''}</td>
+        <td><span class="pill">${esc(a.groupName)}</span></td>
+        <td><div class="bar"><i style="width:${(a.topicsDone / NT) * 100}%;background:${COL[a.group]}"></i></div><span class="note">${a.topicsDone}/${NT}</span></td>
+        <td class="num">${a.xp}</td></tr>`).join('');
+    const a = selected && S.agents.get(selected);
+    if (!a) { $('agentCard').innerHTML = '<div class="note" style="margin-bottom:10px">Нажми на человечка на карте или на строку таблицы.</div>'; return; }
+    const role = a.role === 'student' ? `${a.groupName} · ${a.group === 'arena' ? '«Арена»' : '«Контроль»'} · ${LNAME[a.lang]}` : a.role === 'director' ? 'директор (админ платформы)' : `преподаватель ${LNAME[a.lang]}${a.fired ? ' · уволен(а)' : ''}`;
+    $('agentCard').innerHTML = `<div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="color:${a.role === 'student' ? COL[a.group] : a.role === 'director' ? COL.director : COL.teacher}">${esc(a.name)}</b><span class="badge">${esc(role)}</span></div>
+      <div class="kv" style="margin-top:8px"><span>Где сейчас</span><span>${esc(zoneName(a))}${a.sleeping ? ' 😴' : ''}</span>
+      ${a.role === 'student' ? `<span>Прогресс</span><span>${a.topicsDone} из ${S.topics.length} тем · ${esc(a.rank)} · ${a.xp} XP</span>
+      ${a.diploma ? `<span>Выпуск</span><span>${DIP[a.diploma]}${a.award ? ` · 🏅 ${esc(a.award)}` : ''}</span>` : ''}
+      ${a.profile ? `<span>Модель</span><span>знал(а) заранее ${pct(a.profile.pInit)}, скорость обучения ${pct(a.profile.pLearn)}, ${a.profile.energy} действий за занятие, зовёт на помощь после ${a.profile.persistence} попыток</span>` : ''}` : ''}
+      ${a.trait ? `<span>Характер (при найме)</span><span>внимательность ${pct(a.trait.diligence)}, бесполезных подсказок ${pct(a.trait.badRate)}, слив решений ${pct(a.trait.leakRate)}</span>` : ''}
+      ${a.kpi ? `<span>Личное дело</span><span>предупреждений ${a.kpi.warnings}, выговоров ${a.kpi.reprimands}</span>` : ''}</div>
+      <h3 style="margin-top:10px">Последние мысли и действия</h3>
+      ${a.history.slice(-10).reverse().map((h) => `<div class="feed-item"><time>${hhmm(h.t)}</time><div class="k-${h.kind}">${esc(h.text)}</div></div>`).join('') || '<div class="note">пока тихо</div>'}</div>`;
+  }
+
+  function lineChart(series, maxY, labels) {
+    const w = 360, h = 160, pl = 28, pb = 22, pt = 10;
+    const n = Math.max(...series.map((s) => s.values.length));
+    if (!n) return '';
+    const X = (i) => pl + (n === 1 ? (w - pl - 10) / 2 : i * (w - pl - 10) / (n - 1));
+    const Y = (v) => pt + (h - pt - pb) * (1 - v / maxY);
+    const ticks = [0, maxY / 2, maxY].map((v) => `<text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v)}</text><line x1="${pl}" x2="${w - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#172440"/>`).join('');
+    const stepN = Math.ceil(n / 10);
+    const xl = labels.map((l, i) => (i % stepN === 0 ? `<text x="${X(i)}" y="${h - 6}" text-anchor="middle">${l}</text>` : '')).join('');
+    const lines = series.map((s) => `<path d="${s.values.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${s.color}" stroke-width="2.2" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`).join('');
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%">${ticks}${xl}${lines}</svg>`;
+  }
+  function renderGroups() {
+    const NT = S.topics.length || 20;
+    const cur = S.reports.filter((r) => r.sem === S.sem);
+    let html = '';
+    if (cur.length) {
+      const last = cur[cur.length - 1];
+      html += `<div class="card"><h3>Семестр ${S.sem}: средний прогресс по дням</h3>
+        ${lineChart([{ values: cur.map((r) => Math.min(r.semDay, NT)), color: '#fde68a', dash: true }, { values: cur.map((r) => r.arena.topics), color: COL.arena }, { values: cur.map((r) => r.control.topics), color: COL.control }], NT, cur.map((r) => r.semDay))}
+        <div class="note"><span style="color:${COL.arena}">━</span> «Арена» · <span style="color:${COL.control}">━</span> «Контроль» — среднее число пройденных тем · <span style="color:#fde68a">┅</span> план «одна тема в день».</div>
+        ${lineChart([{ values: cur.map((r) => r.arena.done), color: COL.arena, dash: true }, { values: cur.map((r) => r.control.done), color: COL.control, dash: true }], Math.max(1, last.arena.n, last.control.n), cur.map((r) => r.semDay))}
+        <div class="note">Пунктир — сколько студентов уже окончили курс.</div></div>`;
+      html += `<div class="card"><h3>День ${last.semDay}: по языкам</h3><table><tr><th>Язык</th><th class="num" style="color:${COL.arena}">Арена, тем</th><th class="num" style="color:${COL.control}">Контроль, тем</th><th class="num">окончили</th></tr>
+        ${Object.entries(last.byLang).map(([l, r]) => `<tr><td>${LNAME[l]}</td><td class="num">${r.arena.topics}</td><td class="num">${r.control.topics}</td><td class="num">${r.arena.done + r.control.done}/${r.arena.n + r.control.n}</td></tr>`).join('')}</table></div>`;
+    }
+    const cmpTable = (c, title, note) => `<div class="card"><h3>${title}</h3><table>
+      <tr><th>Показатель</th><th class="num">Арена</th><th class="num">Контр.</th><th class="num">d</th><th class="num">p</th></tr>
+      ${Object.entries(c).map(([k, v]) => { const f = (x) => (k.includes('Rate') ? pct(x) : x.toFixed(1)); return `<tr><td>${esc(v.label)}</td><td class="num">${f(v.arena.mean)}</td><td class="num">${f(v.control.mean)}</td><td class="num">${v.d.toFixed(2)}</td><td class="num">${v.welch.p.toFixed(3)}</td></tr>`; }).join('')}
+      </table><p class="note">${note}</p></div>`;
+    for (const se of S.semEnds) {
+      html += `<div class="card"><h3>Выпуск ${se.sem}-го набора · ${se.days} учебных дней</h3><div class="kv">
+        <span>Красных дипломов</span><span>${se.diplomas.honors}</span><span>Обычных дипломов</span><span>${se.diplomas.regular}</span><span>Сертификатов</span><span>${se.diplomas.certificate}</span>
+        <span>Доля отличников</span><span><span style="color:${COL.arena}">Арена ${pct(se.honorsBy.arena)}</span> · <span style="color:${COL.control}">Контроль ${pct(se.honorsBy.control)}</span></span></div></div>`;
+    }
+    if (S.done) {
+      const gm = S.done.groupMeans || [];
+      html += cmpTable(S.done.comparison, `Все наборы: по студентам (${gm.reduce((x, g) => x + g.n, 0)})`, 'd — размер эффекта Коэна, p — t-критерий Уэлча.');
+      html += cmpTable(S.done.clusterComparison, `Все наборы: по группам (${gm.length})`, 'Условие назначалось группе целиком, поэтому строгий анализ — на уровне групп. Студенты смоделированы по заданным допущениям: это проверка протокола и анализа, а не доказательство эффекта.');
+    }
+    $('groups').innerHTML = html || '<div class="empty">Итоги появятся после первого учебного дня</div>';
+  }
+  function renderStaff() {
+    const staff = [...S.agents.values()].filter((a) => a.role === 'teacher');
+    const audit = S.audits[S.audits.length - 1];
+    const sumK = (id, f) => S.audits.flatMap((x) => x.kpis).filter((k) => k.teacher === id).reduce((s, k) => s + (k[f] || 0), 0);
+    let html = `<div class="card"><h3>Личные дела преподавателей</h3><table><tr><th>Преподаватель</th><th class="num">консульт.</th><th class="num">спал</th><th class="num">предупр.</th><th class="num">выговор</th></tr>
+      ${staff.map((t) => `<tr data-id="${t.id}" class="${t.fired ? 'fired' : ''}"><td>${esc(t.name)}${t.fired ? ' — уволен(а)' : ''}</td><td class="num">${sumK(t.id, 'consultations')}</td><td class="num">${sumK(t.id, 'sleeps')}</td><td class="num">${t.kpi ? t.kpi.warnings : 0}</td><td class="num">${t.kpi ? t.kpi.reprimands : 0}</td></tr>`).join('')}
+      </table><p class="note">Директор будит спящих на обходах (каждые ~50 мин), вечером проверяет журнал консультаций. За 2 выговора или 5 предупреждений — увольнение и найм нового преподавателя.</p></div>`;
+    if (audit) {
+      html += `<div class="card"><h3>Аудит директора · день ${audit.day}</h3><table><tr><th>Кто</th><th class="num">ждали, мин</th><th class="num">бесполезн.</th><th class="num">слив</th><th>Решение</th></tr>
+        ${audit.kpis.map((k) => `<tr><td>${LNAME[k.lang]}</td><td class="num">${k.avgWait}</td><td class="num">${k.bad}</td><td class="num">${k.leaks}</td><td class="${k.action || k.fired ? 'k-bad' : 'k-ok'}">${k.fired ? 'УВОЛЕН(А)' : k.action === 'reprimand' ? 'выговор' : k.action === 'warning' ? 'предупреждение' : 'без замечаний'}${k.reason ? `<br><span class="note">${esc(k.reason)}</span>` : ''}</td></tr>`).join('')}</table></div>`;
+    }
+    if (S.staffLog.length) html += `<div class="card"><h3>Кадровые решения</h3>${S.staffLog.map((l) => `<div class="feed-item"><time>${hhmm(l.t)}</time><div class="${l.type === 'fired' ? 'k-bad' : 'k-ok'}">${l.type === 'fired' ? 'Уволен(а)' : 'Принят(а)'}: ${esc(l.name)}</div></div>`).join('')}</div>`;
+    $('staff').innerHTML = html;
+  }
+  function renderAbout() {
+    const m = META || {};
+    $('about').innerHTML = `<div class="card"><h3>Что здесь происходит</h3>
+      <p>Каждый человечек — отдельный ИИ-агент со своим аккаунтом на <b>настоящем сервере CodeBattle</b>. Агенты пользуются тем же API, что и браузер:
+      запускают примеры урока, отвечают на квиз (после ошибки вопрос блокируется), отправляют решения судье, ищут соперника в Арене. Вердикты выдаёт судья платформы (Python, g++, javac).</p>
+      <p><b>Преподаватели</b> (по одному на язык) работают через панель преподавателя: подходят к застрявшим и подсказывают без готового решения, вечером отчитываются, в конце семестра проводят итоговую битву и вручают дипломы. Они не идеальны: устают, засыпают, иногда дают бесполезные подсказки или «сливают» решение.</p>
+      <p><b>Директор</b> (администратор платформы) делает обходы, будит спящих, проверяет журнал консультаций, выносит предупреждения и выговоры, увольняет и нанимает преподавателей.</p>
+      <p><b>Семестры:</b> набор → учёба до окончания всех ${S.topics.length || 20} тем → итоговая битва → выпускной (красный диплом — все темы, ≥ ${pct((m.honors || {}).task || 0.75)} задач и ≥ ${pct((m.honors || {}).quiz || 0.7)} вопросов квиза с первой попытки) → выпускники уходят, приходит новый набор.</p>
+      <p><b>Дизайн:</b> в каждом наборе на каждом языке половина групп — «Арена» (курс + дуэли 1 на 1), половина — «Контроль» (только курс).</p></div>
+      <div class="card"><h3>Время и расписание</h3><p><b>Часы в записи:</b> все события учебного дня показываются в окне 08:30–18:30 (порядок и пропорции сохраняются), чтобы было видно утро, день, вечер и ночь. У групп разное расписание: первая пара у группы 1 — с утра, у групп 2–4 — позже; до своей пары и после неё студенты на кампусе (за своим ПК, в библиотеке, в актовом зале, у диванов, на площади), вечером уходят в общежитие. Это только показ; цифры в «Итогах» считаются по исходным данным.</p></div>
+      <div class="card"><h3>Параметры прогона</h3><div class="kv">
+        <span>Мозг агентов</span><span>${m.brain === 'llm' ? `LLM (${esc(m.model || '')})` : 'офлайн-модель новичка (BKT)'}</span>
+        <span>Мир</span><span>${esc(m.worldLabel || '—')}</span>
+        <span>Семестров</span><span>${m.semesters ?? '—'}</span>
+        <span>Языки</span><span>${(m.langs || []).map((l) => LNAME[l]).join(', ')}</span>
+        <span>Набор</span><span>${m.groups ?? '—'} группы × ${m.groupSize ?? '—'} студентов на язык = ${m.studentsPerSemester ?? '—'}</span>
+        <span>Дуэлей в день</span><span>${m.duelsPerDay ?? '—'}</span><span>Seed</span><span>${m.seed ?? '—'}</span></div></div>
+      <div class="card"><h3>Честно об ограничениях</h3><p class="note">В офлайн-режиме знания студента — модель Bayesian Knowledge Tracing, а влияние Арены задано параметром мира (H1 или H0).
+      Поэтому разница между группами здесь — следствие допущений, а не измерение. Симуляция показывает, как работают платформа, роли и протокол эксперимента,
+      и проверяет, что анализ находит эффект, когда он есть, и не находит, когда его нет. Доказательство эффективности даст только эксперимент со студентами.</p></div>`;
+  }
+
+  // ================================================================ UI
+  document.querySelectorAll('[data-speed]').forEach((b) => b.onclick = () => { speed = Number(b.dataset.speed); document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); });
+  document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => {
+    if (b.dataset.view === '3d' && !w3d) return;
+    view = b.dataset.view; document.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('on', x === b));
+    const is3d = view === '3d';
+    cv.style.display = is3d ? 'none' : 'block'; if (w3d) w3d.show(is3d);
+    $('cam3d').style.display = is3d ? 'flex' : 'none'; $('hint3d').style.display = is3d ? '' : 'none'; $('hint2d').style.display = is3d ? 'none' : '';
+  });
+  document.querySelectorAll('[data-cam]').forEach((b) => b.onclick = () => w3d && w3d.preset(b.dataset.cam));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => {
+    if (!w3d) return;
+    if (b.dataset.mode === 'follow') { if (!selected) { alert('Сначала выбери человека: клик по нему или по строке во вкладке «Студенты».'); return; } w3d.follow(selected); }
+    else w3d.setMode(b.dataset.mode);
+  });
+  $('play').onclick = () => { if (!playing && !LIVE && simT >= endT()) resetTo(0); playing = !playing; $('play').textContent = playing ? '⏸' : '▶'; };
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('play').click(); } });
+  $('skip').onclick = () => { const nd = EVENTS.find((e) => e.type === 'day' && e.t > simT + 1); if (nd) resetTo(nd.t + 40); };
+  $('scrub').oninput = (e) => resetTo((endT() * Number(e.target.value)) / 1000);
+  document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === `tab-${b.dataset.tab}`));
+  });
+  $('people').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { selected = tr.dataset.id; dirty.people = true; } };
+  $('staff').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { selected = tr.dataset.id; dirty.people = true; document.querySelector('[data-tab="people"]').click(); } };
+
+  let uiTimer = 0;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+    step(dt); moveAgents(dt);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (view === '3d' && w3d) { w3d.render(now, dt, Math.max(1, speed / 10)); }
+    else { applyCam(); if (view === 'town') drawTown(now); else drawMap(); }
+    if (now - uiTimer > 300) {
+      uiTimer = now;
+      const m0 = ((simT % 1440) + 1440) % 1440, ph = phase || (m0 >= 330 && m0 < 480 ? 'утро' : m0 >= 480 && m0 < 1050 ? 'день' : m0 >= 1050 && m0 < 1290 ? 'вечер' : 'ночь');
+      $('clock').textContent = S.day ? `Семестр ${S.sem} · день ${S.semDay} · ${PH_ICON[ph]} ${hhmm(simT)} ${ph}` : '—';
+      const pt = S.day && planTopic();
+      void pt;
+      $('plan').textContent = pt ? (S.semDay > S.topics.length ? '📅 план выполнен — повторение и досдача' : `📅 тема дня: ${pt.n} «${pt.title}»`) : '';
+      const p = endT() ? Math.round((simT / endT()) * 1000) : 0;
+      if (document.activeElement !== $('scrub')) $('scrub').value = p;
+      const studs = [...S.agents.values()].filter((a) => a.role === 'student' && !a.gone && a.sem === S.sem);
+      $('scrubLbl').textContent = `${Math.round(p / 10)}% · студентов ${studs.length} · окончили ${studs.filter((a) => a.finished).length}`;
+      if (dirty.feed) { renderFeed(); dirty.feed = false; }
+      if (dirty.people) { renderPeople(); dirty.people = false; }
+      if (dirty.groups) { renderGroups(); dirty.groups = false; }
+      if (dirty.staff) { renderStaff(); dirty.staff = false; }
+      if (dirty.about) { renderAbout(); dirty.about = false; }
+    }
+    requestAnimationFrame(frame);
+  }
+  window.__cb = { w3d: () => w3d, vz: (id) => vzone(S.agents.get(id)).z, pause: () => { playing = false; }, vrooms: () => { const c = {}; for (const a of S.agents.values()) if (a.role === 'student' && !a.gone) { const z = vzone(a).z; if (z.startsWith('topic:') || z === 'free:room') { const k = a.lang + (groupIdx(a.groupName) + 1); c[k] = (c[k] || 0) + 1; } } return c; }, vstats: () => { const c = {}; for (const a of S.agents.values()) if (a.role === 'student' && !a.gone) { const z = vzone(a).z; const k = z.startsWith('topic:') ? 'class' : z; c[k] = (c[k] || 0) + 1; } return c; }, clock: () => $('clock').textContent, seek: (t) => resetTo(Math.min(t, endT())), endT: () => endT(), events: () => EVENTS,
+    setView: (v) => document.querySelector(`[data-view="${v}"]`).click(), select: (id) => { selected = id; dirty.people = true; },
+    zoom: (z, wx, wy) => { const c = cam[view]; c.z = z; const s = fitScale * z; c.x = viewH && (cw / 2 - wx * s - fitX * z - (1 - z) * cw / 2); c.y = viewH() / 2 - wy * s - fitY * z - (1 - z) * viewH() / 2; } };
+  // ---------------------------------------------------------------- 3D (Three.js встроен в файл)
+  let w3d = null;
+  async function load3D() {
+    // в записи прогона Three.js и 3D-вид уже встроены обычными скриптами (window.THREE, window.initWorld3D)
+    if (!window.THREE || !window.initWorld3D) throw new Error('в этом файле нет 3D (откройте запись из agents/results или живой режим)');
+    const probe = document.createElement('canvas');
+    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('браузер не дал WebGL');
+    const THREE = window.THREE;
+    w3d = window.initWorld3D(THREE, {
+      COL, LANGS, S: () => S, simT: () => simT, selected: () => selected, epoch: () => epochN, inSession: () => inSession(),
+      select: (id) => { selected = id; dirty.people = true; document.querySelector('[data-tab="people"]').click(); },
+      slotOf, zoneKey, vzone, groupIdx, speed: () => speed, topicN: (id) => S.topicN[id] || 1, chooseBubbles, plan: () => ({ day: S.semDay, sem: S.sem, topic: S.day ? planTopic() : null, total: S.topics.length }),
+      onPhase: (ph) => { phase = ph; },
+      onCamMode: (m) => document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === m)),
+    });
+  }
+  resize();
+  load3D().catch((e) => {
+    console.warn('3D недоступен:', e.message);
+    const n = document.createElement('div');
+    n.style.cssText = 'position:absolute;top:50px;left:50%;transform:translateX(-50%);z-index:5;background:#7f1d1d;color:#fff;padding:10px 16px;border-radius:10px;font:600 13px system-ui;max-width:560px;text-align:center';
+    n.textContent = `3D не запустился: ${e.message}. Откройте файл в Google Chrome или Microsoft Edge (правый клик → «Открыть с помощью»). Пока показан вид «Аналитика».`;
+    $('wrap').appendChild(n);
+    $('btn3d').disabled = true; $('btn3d').title = '3D доступен в записи прогона (results/.../world.html) или в живом режиме';
+    document.querySelector('[data-view="map"]').click();
+  }).then(() => { if (w3d) document.querySelector('[data-view="3d"]').click(); return loadData(); })
+    .then(() => { resetTo(0); requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>

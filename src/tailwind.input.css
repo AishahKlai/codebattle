@@ -1,0 +1,5 @@
+/* Исходник для сборки public/vendor/tailwind.css
+   Пересборка после добавления новых классов:
+   npx @tailwindcss/cli -i src/tailwind.input.css -o public/vendor/tailwind.css --minify */
+@import "tailwindcss";
+@source "../public";

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeBattle</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <!-- Библиотеки лежат локально в /vendor — сайт работает даже без интернета -->
+  <link rel="stylesheet" href="/vendor/tailwind.css">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/vendor/codemirror/codemirror.min.css">
+  <script src="/vendor/codemirror/codemirror.min.js"></script>
+  <script src="/vendor/codemirror/python-lite.js"></script>
+  <script src="/vendor/codemirror/clike-lite.js"></script>
+  <!-- Шрифты: если интернета нет, подставится обычный моноширинный -->
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+  <!-- Стили: база → экраны приложения → страницы и панели -->
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/app.css">
+  <link rel="stylesheet" href="/styles/pages.css">
+</head>
+<body class="min-h-screen relative">
+  <!-- Сюда маршрутизатор рисует макет (MainLayout / AuthLayout) и текущую страницу -->
+  <div id="app"></div>
+
+  <!-- ===== Необычный вход: «загрузка системы» ===== -->
+  <div id="screen-boot" class="hidden-i">
+    <div class="boot-term" id="boot-term">
+      <div class="boot-bar"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i><span style="margin-left:8px">codebattle@arena: ~ — boot</span></div>
+      <div class="boot-body" id="boot-body"></div>
+    </div>
+    <span class="boot-skip">пропустить ⏎</span>
+  </div>
+
+  <!-- ===== VS перед дуэлью ===== -->
+  <div id="screen-vs" class="hidden-i">
+    <div class="vs-stage">
+      <div class="vs-card me"><div class="vs-ava" id="vs-me-ava">A</div><div class="cb-kicker">вы</div><div class="vs-name" id="vs-me">—</div></div>
+      <div class="vs-mid"><div class="vs-word">VS</div><div class="vs-count" id="vs-count">3</div><div class="cb-kicker" id="vs-lang"></div></div>
+      <div class="vs-card op"><div class="vs-ava" id="vs-op-ava">B</div><div class="cb-kicker" id="vs-op-kind">соперник</div><div class="vs-name" id="vs-op">—</div></div>
+    </div>
+  </div>
+
+  <!-- ===== Выбор языка ===== -->
+  <div id="lang-overlay" class="lang-overlay hidden-i">
+    <div class="lang-box">
+      <div class="cb-kicker" id="lang-kicker"></div>
+      <h2 class="cb-h1 text-glow-blue" style="font-size:clamp(1.6rem,4vw,2.6rem)" id="lang-title">Выбери язык</h2>
+      <div class="lang-grid" id="lang-grid"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:18px" data-close-lang><i class="fa-solid fa-arrow-left"></i> Назад</button>
+    </div>
+  </div>
+
+  <!-- ===== Модальное окно ===== -->
+  <div id="modal" class="hidden-i fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-box" class="panel pop max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

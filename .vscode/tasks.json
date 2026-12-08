@@ -1,0 +1,16 @@
+{
+  // Ctrl+Shift+B — запустить сервер. Остальные: Терминал → Запустить задачу…
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "▶ Запустить CodeBattle",
+      "type": "shell",
+      "command": "node server/server.js",
+      "isBackground": true,
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    { "label": "🧪 Тест всей игры", "type": "shell", "command": "node scripts/smoke-test.js", "group": "test", "problemMatcher": [] },
+    { "label": "✅ Проверка банка заданий", "type": "shell", "command": "node scripts/verify-tasks.js", "group": "test", "problemMatcher": [] }
+  ]
+}

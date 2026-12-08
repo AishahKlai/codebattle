@@ -1,0 +1,36 @@
+{
+  // F5 — запустить выбранную конфигурацию (выбор — во вкладке «Запуск и отладка», Ctrl+Shift+D)
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "▶ Запустить CodeBattle",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server/server.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "restart": true,
+      "serverReadyAction": {
+        "pattern": "(http://localhost:[0-9]+)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "🧪 Тест всей игры (комната, 2 игрока, очки)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/smoke-test.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "✅ Проверка банка заданий",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/verify-tasks.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}
